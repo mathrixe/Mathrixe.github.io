@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Objectif Brevet - Maths 3ème</title>
+<style>
+:root{--bg:#f8f9fd;--card:#fff;--txt:#171a33;--mut:#6f7190;--line:#e9eaf4;--blue:#4a6de5}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10111f;--card:#1a1c2f;--txt:#eef0ff;--mut:#a7a9c6;--line:#2d3049}}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+h1,h2,h3,header b{font-family:Georgia,serif}
+header{background:var(--card);padding:14px;text-align:center;border-bottom:1px solid var(--line)}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:12px}
+nav button{border:0;background:none;color:var(--mut);font-weight:700;padding:10px 14px;border-radius:20px;white-space:nowrap}
+nav button.on{background:var(--blue);color:#fff}
+.hero{background:#181936;color:#fff;padding:40px 22px}
+.hero span{color:#ffcb4d;font-style:italic}
+.hero p{margin-top:14px;opacity:.9}
+main{max-width:760px;margin:auto;padding:30px 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.card small{color:var(--mut)}
+.btn{margin-top:auto;display:block;width:100%;text-align:center;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:700 14px system-ui;text-decoration:none}
+dialog{margin:auto;border:0;border-radius:16px;padding:22px;width:min(90%,340px);background:var(--card);color:var(--txt)}
+dialog::backdrop{background:#000a}
+dialog input{width:100%;padding:12px;margin:12px 0;font-size:16px}
+dialog .btn{margin-top:8px}
+#err{color:#e5484d;min-height:1.3em}
+footer{text-align:center;color:var(--mut);padding:30px;font-size:13px}
+</style>
+</head>
+<body>
+<header><b>📖 Objectif Brevet</b>
+<nav>
+<button class="on" data-f="">Tout voir</button>
+<button data-f="td">TD Corrigés</button>
+<button data-f="devoirs">Devoirs Corrigés</button>
+<button data-f="compos">Compositions</button>
+<button data-f="cours">Fascicules</button>
+</nav></header>
+<section class="hero">
+<h1>Vos banques d'exercices <span>et d'évaluations corrigées</span>.</h1>
+<p>Fiches d'exercices, sujets d'examens et livrets de révision pour réussir la classe de 3ème.</p>
+</section>
+<main>
+<h2>Toutes les ressources disponibles</h2>
+<div class="grid">
+<article class="card" data-c="td"><h3>Série d'exercices</h3><small>TD corrigé, accès libre</small>
+<!-- Remplacez # par le lien de vos TD -->
+<a class="btn" href="index1.html">Accéder aux exercices</a></article>
+<article class="card" data-c="devoirs"><h3>Devoirs corrigés</h3><small>🔒 Accès réservé</small>
+<button class="btn lock" data-k="devoirs">Accéder aux sujets corrigés</button></article>
+<article class="card" data-c="compos"><h3>Compositions régionales</h3><small>🔒 Accès réservé</small>
+<button class="btn lock" data-k="compos">Accéder aux sujets corrigés</button></article>
+<article class="card" data-c="cours"><h3>Le Compagnon du Brevet : Mathrek</h3><small>🔒 Accès réservé</small>
+<button class="btn lock" data-k="cours">Accéder au fichier</button></article>
+</div>
+</main>
+<footer>Objectif Brevet, Professeur NDIAYE, CEM de DIMATH</footer>
+
+<dialog id="dlg">
+<h3>Mot de passe requis</h3>
+<input id="pw" type="password" autocomplete="off" aria-label="Mot de passe">
+<p id="err"></p>
+<button class="btn" id="ok">Valider</button>
+<button class="btn" id="no">Annuler</button>
+</dialog>
+
+<script>
+
+const DATA = "xOkzLiF60aRljuUfbUWreFKai+tUgdWfcf6g4I1W0aCpvHcSuB0F7whr+z6iFufCFoa6BayNL5Ks0oXlYS5F3+iNOSVt3AgKSdFtopxOJwKMN3S7HuI6MKZ5J++3ELvF5mAJNXlwZhM8GDD9";
+
+const $ = id => document.getElementById(id);
+let links = null, wanted = null;
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.card').forEach(c => c.style.display = !b.dataset.f || c.dataset.c === b.dataset.f ? '' : 'none');
+});
+
+async function decrypt(password) {
+  const raw = Uint8Array.from(atob(DATA), c => c.charCodeAt(0));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    {name:'PBKDF2', salt:raw.slice(0,16), iterations:600000, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const out = await crypto.subtle.decrypt({name:'AES-GCM', iv:raw.slice(16,28)}, key, raw.slice(28));
+  return JSON.parse(new TextDecoder().decode(out));
+}
+
+function show(k) {
+  // Lien affiché sur le bouton : un second appui ouvre le document
+  const old = document.querySelector(`[data-k="${k}"]`);
+  const a = document.createElement('a');
+  a.className = 'btn'; a.href = links[k] || '#';
+  a.textContent = links[k] ? 'Ouvrir le document' : 'Bientôt disponible';
+  old.replaceWith(a);
+}
+
+function unlockAll() { document.querySelectorAll('.lock').forEach(b => show(b.dataset.k)); }
+
+document.querySelectorAll('.lock').forEach(b => b.onclick = () => {
+  wanted = b.dataset.k; $('pw').value = ''; $('err').textContent = ''; $('dlg').showModal();
+});
+$('no').onclick = () => $('dlg').close();
+$('pw').onkeydown = e => { if (e.key === 'Enter') $('ok').click(); };
+$('ok').onclick = async () => {
+  if (!DATA) { $('err').textContent = "Les documents ne sont pas encore en ligne."; return; }
+  $('err').textContent = 'Vérification…';
+  try { links = await decrypt($('pw').value); }
+  catch { $('err').textContent = 'Mot de passe incorrect.'; return; }
+  $('dlg').close(); unlockAll();
+};
+</script>
+
+</body>
+</html>
